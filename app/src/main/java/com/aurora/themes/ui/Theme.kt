@@ -61,6 +61,8 @@ fun IconShape.toShape(): Shape = when (this) {
     IconShape.SQUARE -> RoundedCornerShape(8)
     IconShape.TEARDROP -> RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 10, bottomStartPercent = 50)
     IconShape.HEXAGON -> hexagon
+    IconShape.CUT -> androidx.compose.foundation.shape.CutCornerShape(28)
+    IconShape.LEAF -> RoundedCornerShape(topStartPercent = 50, topEndPercent = 10, bottomEndPercent = 50, bottomStartPercent = 10)
 }
 
 /** رسم الخلفية - يستخدم على الشاشة وعند تصديرها كخلفية للنظام. */

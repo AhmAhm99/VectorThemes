@@ -100,4 +100,20 @@
     <string name="import_clipboard">استيراد ثيم من الحافظة</string>
     <string name="imported">تم استيراد الثيم</string>
     <string name="invalid_theme">الحافظة لا تحتوي على ثيم صالح</string>
+    <string name="tab_system">النظام</string>
+    <string name="sys_note">يغيّر الهاتف كله: الوضع الداكن للنظام، ولون النظام، وحجم الخط، وسرعة الحركات، والخلفية. بعض العناصر تحتاج الصلاحيات أدناه.</string>
+    <string name="sys_perm_write">صلاحية: تعديل إعدادات النظام (حجم الخط)</string>
+    <string name="sys_perm_secure">صلاحية: الإعدادات الآمنة (الوضع الداكن، اللون، الحركات)</string>
+    <string name="sys_grant_write">منح الصلاحية من إعدادات الهاتف</string>
+    <string name="sys_grant_secure">نفّذ هذا الأمر مرة واحدة من كمبيوتر (أو Shizuku / التصحيح اللاسلكي):</string>
+    <string name="sys_copy">نسخ الأمر</string>
+    <string name="sys_recheck">إعادة فحص الصلاحيات</string>
+    <string name="sys_apply_all">تطبيق الثيم على الهاتف كله</string>
+    <string name="sys_reset">إعادة إعدادات الهاتف</string>
+    <string name="sys_applied">تم تطبيق %1$d من 5 تغييرات</string>
+    <string name="sys_reset_done">تمت إعادة إعدادات الهاتف</string>
+    <string name="sys_ok">ممنوحة</string>
+    <string name="sys_missing">غير ممنوحة</string>
+    <string name="shape_cut">زوايا مقطوعة</string>
+    <string name="shape_leaf">ورقة</string>
 </resources>

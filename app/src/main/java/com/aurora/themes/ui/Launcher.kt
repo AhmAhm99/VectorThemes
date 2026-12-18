@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -244,9 +246,6 @@ fun HomeContent(
         (if (chosen.isEmpty()) apps.take(cfg.dockApps) else chosen).take(cfg.dockApps)
     }
     val dockPkgs = dock.map { it.packageName }.toSet()
-    val grid = remember(apps, dockPkgs, cfg.columns, cfg.rows) {
-        apps.filter { it.packageName !in dockPkgs }.take(cfg.columns * cfg.rows)
-    }
 
     Column(
         Modifier
@@ -268,17 +267,44 @@ fun HomeContent(
                 SearchPill(cfg) { if (interactive) onOpenDrawer() }
             }
         }
-        // الشبكة: صفوف ثابتة بعدد الأعمدة؛ تُقص تلقائيا إذا كانت المساحة صغيرة (المعاينة)
-        Column(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(0.dp)),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            grid.chunked(cfg.columns).forEach { rowApps ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    rowApps.forEach { app ->
-                        AppIcon(app, cfg) { if (interactive) AppsRepo.launch(context, app.packageName) }
+        // شاشات رئيسية متعددة بالسحب الجانبي
+        val perPage = (cfg.columns * cfg.rows).coerceAtLeast(1)
+        val pages = remember(apps, dockPkgs, perPage) {
+            apps.filter { it.packageName !in dockPkgs }.chunked(perPage).ifEmpty { listOf(emptyList()) }
+        }
+        val pagerState = rememberPagerState(pageCount = { pages.size })
+        HorizontalPager(
+            state = pagerState,
+            userScrollEnabled = interactive,
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        ) { page ->
+            Column(
+                Modifier.fillMaxSize().padding(horizontal = 8.dp).clip(RoundedCornerShape(0.dp)),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                pages[page].chunked(cfg.columns).forEach { rowApps ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        rowApps.forEach { app ->
+                            AppIcon(app, cfg) { if (interactive) AppsRepo.launch(context, app.packageName) }
+                        }
+                        repeat(cfg.columns - rowApps.size) { Spacer(Modifier.size(cfg.iconSizeDp.dp + 8.dp)) }
                     }
-                    repeat(cfg.columns - rowApps.size) { Spacer(Modifier.size(cfg.iconSizeDp.dp + 8.dp)) }
+                }
+            }
+        }
+        if (pages.size > 1) {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                repeat(pages.size.coerceAtMost(8)) { i ->
+                    val on = i == pagerState.currentPage
+                    Box(
+                        Modifier.padding(3.dp)
+                            .size(if (on) 8.dp else 6.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (on) cfg.primary.c() else Color.White.copy(alpha = 0.4f))
+                    )
                 }
             }
         }

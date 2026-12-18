@@ -64,13 +64,14 @@ import com.aurora.themes.model.IconTint
 import com.aurora.themes.model.Presets
 import com.aurora.themes.model.ThemeConfig
 import com.aurora.themes.model.WallpaperStyle
+import com.aurora.themes.util.SystemControl
 import com.aurora.themes.util.WallpaperUtil
 import kotlinx.coroutines.launch
 
 private enum class StudioTab(@StringRes val title: Int) {
     THEMES(R.string.tab_themes), COLORS(R.string.tab_colors), ICONS(R.string.tab_icons),
-    LAYOUT(R.string.tab_layout), WALLPAPER(R.string.tab_wallpaper), TEXT(R.string.tab_text),
-    EFFECTS(R.string.tab_effects), BACKUP(R.string.tab_backup)
+    LAYOUT(R.string.tab_layout), WALLPAPER(R.string.tab_wallpaper), SYSTEM(R.string.tab_system),
+    TEXT(R.string.tab_text), EFFECTS(R.string.tab_effects), BACKUP(R.string.tab_backup)
 }
 
 /** لوحة التخصيص السفلية: كل تعديل ينعكس فورا على المعاينة الحية فوقها. */
@@ -120,6 +121,7 @@ fun StudioPanel(vm: ThemeViewModel, apps: List<AppInfo>, onClose: () -> Unit, mo
                 StudioTab.ICONS -> IconsTab(vm, apps)
                 StudioTab.LAYOUT -> LayoutTab(vm, apps)
                 StudioTab.WALLPAPER -> WallpaperTab(vm)
+                StudioTab.SYSTEM -> SystemTab(vm)
                 StudioTab.TEXT -> TextTab(vm)
                 StudioTab.EFFECTS -> EffectsTab(vm)
                 StudioTab.BACKUP -> BackupTab(vm)
@@ -387,4 +389,83 @@ private fun BackupTab(vm: ThemeViewModel) {
         },
         modifier = Modifier.fillMaxWidth()
     ) { Text(stringResource(R.string.import_clipboard)) }
+}
+
+@Composable
+private fun StatusRow(label: String, ok: Boolean) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            if (ok) "✓ " + stringResource(R.string.sys_ok) else "✗ " + stringResource(R.string.sys_missing),
+            color = if (ok) Color(0xFF4CAF50) else Color(0xFFE57373)
+        )
+    }
+}
+
+@Composable
+private fun SystemTab(vm: ThemeViewModel) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var tick by remember { mutableIntStateOf(0) }
+    val canWrite = remember(tick) { SystemControl.canWriteSettings(ctx) }
+    val canSecure = remember(tick) { SystemControl.canWriteSecure(ctx) }
+    val cmd = remember { SystemControl.grantCommand(ctx) }
+    val appliedFmt = stringResource(R.string.sys_applied)
+    val resetMsg = stringResource(R.string.sys_reset_done)
+
+    Text(
+        stringResource(R.string.sys_note),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp)
+    )
+    SectionTitle(stringResource(R.string.tab_system))
+    StatusRow(stringResource(R.string.sys_perm_write), canWrite)
+    StatusRow(stringResource(R.string.sys_perm_secure), canSecure)
+
+    if (!canWrite) {
+        OutlinedButton(
+            onClick = { SystemControl.openWriteSettings(ctx) },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(stringResource(R.string.sys_grant_write)) }
+    }
+    if (!canSecure) {
+        Text(
+            stringResource(R.string.sys_grant_secure),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = 10.dp)
+        )
+        Text(
+            cmd,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(vertical = 6.dp)
+        )
+        OutlinedButton(
+            onClick = { SystemControl.copy(ctx, cmd) },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(stringResource(R.string.sys_copy)) }
+    }
+    OutlinedButton(
+        onClick = { tick++ },
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(stringResource(R.string.sys_recheck)) }
+
+    Button(
+        onClick = {
+            scope.launch {
+                val n = SystemControl.applyAll(ctx, vm.config)
+                Toast.makeText(ctx, String.format(appliedFmt, n), Toast.LENGTH_LONG).show()
+            }
+        },
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+    ) { Text(stringResource(R.string.sys_apply_all)) }
+
+    OutlinedButton(
+        onClick = {
+            SystemControl.resetAll(ctx)
+            Toast.makeText(ctx, resetMsg, Toast.LENGTH_SHORT).show()
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(stringResource(R.string.sys_reset)) }
 }

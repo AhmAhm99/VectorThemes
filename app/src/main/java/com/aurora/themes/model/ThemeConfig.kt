@@ -10,7 +10,9 @@ enum class IconShape(@StringRes val label: Int) {
     ROUNDED(R.string.shape_rounded),
     SQUARE(R.string.shape_square),
     TEARDROP(R.string.shape_teardrop),
-    HEXAGON(R.string.shape_hexagon)
+    HEXAGON(R.string.shape_hexagon),
+    CUT(R.string.shape_cut),
+    LEAF(R.string.shape_leaf)
 }
 
 enum class IconTint(@StringRes val label: Int) {

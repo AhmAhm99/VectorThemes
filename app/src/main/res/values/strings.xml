@@ -110,4 +110,20 @@
     <string name="import_clipboard">Import theme from clipboard</string>
     <string name="imported">Theme imported</string>
     <string name="invalid_theme">Clipboard does not contain a valid theme</string>
+    <string name="tab_system">System</string>
+    <string name="sys_note">Changes the whole phone: system dark mode, system accent color, font size, animation speed and wallpaper. Some items need permissions below.</string>
+    <string name="sys_perm_write">Permission: modify system settings (font size)</string>
+    <string name="sys_perm_secure">Permission: secure settings (dark mode, accent, animations)</string>
+    <string name="sys_grant_write">Grant from phone settings</string>
+    <string name="sys_grant_secure">Run this command once from a computer (or Shizuku/wireless debugging):</string>
+    <string name="sys_copy">Copy command</string>
+    <string name="sys_recheck">Re-check permissions</string>
+    <string name="sys_apply_all">Apply theme to the whole phone</string>
+    <string name="sys_reset">Reset phone settings</string>
+    <string name="sys_applied">Applied %1$d of 5 changes</string>
+    <string name="sys_reset_done">Phone settings reset</string>
+    <string name="sys_ok">Granted</string>
+    <string name="sys_missing">Not granted</string>
+    <string name="shape_cut">Cut corners</string>
+    <string name="shape_leaf">Leaf</string>
 </resources>
