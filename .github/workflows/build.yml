@@ -1,0 +1,2143 @@
+
+
+==================== FILE: .github/workflows/build.yml ====================
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Build release APK (debug-signed, installable)
+        run: gradle assembleRelease --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AuroraThemes-apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+
+      - name: Publish GitHub Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: app/build/outputs/apk/release/*.apk
+
+
+==================== FILE: .gitignore ====================
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+
+==================== FILE: LICENSE ====================
+MIT License
+
+Copyright (c) 2026 Aurora Themes
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+==================== FILE: README.md ====================
+# Aurora Themes · أورورا للثيمات
+
+**AR:** لانشر وتطبيق ثيمات متكامل لأندرويد (Kotlin + Jetpack Compose) يغيّر شكل الهاتف: الشاشة الرئيسية، قائمة التطبيقات، الأيقونات، الألوان، الخطوط، الخلفية، والتأثيرات – مع معاينة حية فورية.
+
+**EN:** A full theming launcher for Android (Kotlin + Jetpack Compose) with live preview and total manual control.
+
+## المزايا · Features
+
+- 10 ثيمات جاهزة (Aurora, Midnight, Sakura, Ocean, Forest, Sunset, Mono, Neon, Desert, Royal) وإمكانية حفظ ثيماتك الخاصة
+- ألوان يدوية كاملة (منتقي HSV + رمز HEX) واستيراد ألوان Material You (أندرويد 12+)
+- أشكال أيقونات: دائرة، سكويركل، مستدير، مربع، قطرة، سداسي + تلوين (أصلي/لون الثيم/أحادي) + حجم + خلفية خلف الأيقونة
+- تخطيط: أعمدة/صفوف، قائمة تطبيقات، شريط سفلي (زجاجي/صلب/عائم) واختيار تطبيقاته، ساعة، شريط بحث، استدارة الزوايا
+- خلفيات مولّدة (تدرج/دائري/شبكي/لون ثابت) مع زر لتطبيقها كخلفية للنظام والقفل
+- خطوط وحجم نص، شفافية زجاج، ظل، سرعة حركة
+- تصدير/استيراد الثيم كـ JSON، وواجهة عربية/إنجليزية مع دعم RTL
+
+## الاستخدام · Usage
+
+- **اسحب للأعلى** لفتح قائمة كل التطبيقات
+- **اضغط مطولا** على الشاشة الرئيسية لفتح استوديو التخصيص
+- من تبويب «الخلفية» اضغط «تعيين كشاشة رئيسية افتراضية»
+
+## البناء · Build
+
+الأسهل: ارفع المشروع إلى GitHub وسيبني **GitHub Actions** ملف الـ APK تلقائيا (تبويب Actions ← آخر تشغيل ← Artifacts).
+لإصدار رسمي: `git tag v1.0.0 && git push --tags` وسيظهر الـ APK في Releases.
+
+محليا (يحتاج Android SDK و JDK 17 و Gradle 8.10+):
+
+```bash
+gradle assembleDebug
+```
+
+## حدود أندرويد
+
+أندرويد لا يسمح لتطبيق عادي بتغيير ثيم النظام كله (الإعدادات، الإشعارات، لوحة المفاتيح). التطبيق يغيّر كل ما يملكه اللانشر: الشاشة الرئيسية، قائمة التطبيقات، الأيقونات، الشريط السفلي، وخلفيتي الرئيسية والقفل.
+
+## الترخيص · License
+
+MIT
+
+
+==================== FILE: app/build.gradle.kts ====================
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "com.aurora.themes"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.aurora.themes"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // التوقيع بمفتاح التصحيح ليسهل تثبيت نسخة release من GitHub Actions
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+
+    buildFeatures { compose = true }
+
+    lint { abortOnError = false }
+}
+
+dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
+    implementation(composeBom)
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.compose.animation:animation")
+}
+
+
+==================== FILE: app/proguard-rules.pro ====================
+# Aurora Themes - no special rules required
+
+
+==================== FILE: app/src/main/AndroidManifest.xml ====================
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
+    <!-- يسمح برؤية التطبيقات المثبتة لعرضها في اللانشر -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Aurora">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="false"
+            android:resizeableActivity="true"
+            android:stateNotNeeded="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode|screenLayout|smallestScreenSize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- يجعل التطبيق قابلا للاختيار كشاشة رئيسية -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+
+
+==================== FILE: app/src/main/java/com/aurora/themes/MainActivity.kt ====================
+package com.aurora.themes
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.dp
+import com.aurora.themes.data.AppInfo
+import com.aurora.themes.data.AppsRepo
+import com.aurora.themes.data.ThemeViewModel
+import com.aurora.themes.ui.AuroraTheme
+import com.aurora.themes.ui.DrawerContent
+import com.aurora.themes.ui.HomeContent
+import com.aurora.themes.ui.Screen
+import com.aurora.themes.ui.StudioPanel
+import com.aurora.themes.ui.drawWallpaper
+
+class MainActivity : ComponentActivity() {
+
+    private val vm: ThemeViewModel by viewModels()
+    private var screenState = mutableStateOf(Screen.HOME)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        setContent {
+            val cfg = vm.config
+            var screen by screenState
+            val apps by produceState(emptyList<AppInfo>()) { value = AppsRepo.load(applicationContext) }
+
+            AuroraTheme(cfg) {
+                Box(Modifier.fillMaxSize().drawBehind { drawWallpaper(cfg) }) {
+
+                    // الشاشة الرئيسية (تتقلص كمعاينة حية داخل الاستوديو)
+                    val studio = screen == Screen.STUDIO
+                    Column(Modifier.fillMaxSize()) {
+                        Box(
+                            if (studio) Modifier.fillMaxWidth().fillMaxHeight(0.40f).clip(RoundedCornerShape(0.dp))
+                            else Modifier.fillMaxSize()
+                        ) {
+                            HomeContent(
+                                cfg = cfg,
+                                apps = apps,
+                                dockPackages = vm.dockPackages,
+                                interactive = !studio,
+                                onOpenDrawer = { screen = Screen.DRAWER },
+                                onOpenStudio = { screen = Screen.STUDIO }
+                            )
+                        }
+                        if (studio) {
+                            AnimatedVisibility(
+                                visible = true,
+                                enter = slideInVertically(tween((300 / cfg.animSpeed).toInt())) { it } + fadeIn(),
+                                exit = slideOutVertically { it } + fadeOut(),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                StudioPanel(
+                                    vm = vm,
+                                    apps = apps,
+                                    onClose = { screen = Screen.HOME },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                    }
+
+                    // قائمة التطبيقات
+                    AnimatedVisibility(
+                        visible = screen == Screen.DRAWER,
+                        enter = slideInVertically(tween((350 / cfg.animSpeed).toInt())) { it / 2 } + fadeIn(),
+                        exit = slideOutVertically(tween((250 / cfg.animSpeed).toInt())) { it / 2 } + fadeOut()
+                    ) {
+                        DrawerContent(cfg, apps) { screen = Screen.HOME }
+                    }
+                }
+
+                BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
+            }
+        }
+    }
+
+    /** زر Home أثناء فتح اللانشر يرجعنا للشاشة الرئيسية. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            screenState.value = Screen.HOME
+        }
+    }
+}
+
+
+==================== FILE: app/src/main/java/com/aurora/themes/data/AppsRepo.kt ====================
+package com.aurora.themes.data
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+data class AppInfo(
+    val label: String,
+    val packageName: String,
+    val icon: ImageBitmap
+)
+
+object AppsRepo {
+    /** يقرأ كل التطبيقات القابلة للتشغيل (يجب استدعاؤها خارج الخيط الرئيسي). */
+    suspend fun load(context: Context): List<AppInfo> = withContext(Dispatchers.IO) {
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+            .mapNotNull { ri ->
+                runCatching {
+                    AppInfo(
+                        label = ri.loadLabel(pm).toString(),
+                        packageName = ri.activityInfo.packageName,
+                        icon = ri.loadIcon(pm).toBitmap(160, 160).asImageBitmap()
+                    )
+                }.getOrNull()
+            }
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    fun launch(context: Context, pkg: String) {
+        context.packageManager.getLaunchIntentForPackage(pkg)?.let {
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { context.startActivity(it) }
+        }
+    }
+}
+
+
+==================== FILE: app/src/main/java/com/aurora/themes/data/ThemeViewModel.kt ====================
+package com.aurora.themes.data
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import com.aurora.themes.model.ThemeConfig
+import org.json.JSONArray
+
+/** يحمل الثيم الحالي والثيمات المحفوظة ويحفظها تلقائيا مع كل تغيير. */
+class ThemeViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val prefs = app.getSharedPreferences("aurora_theme", Context.MODE_PRIVATE)
+
+    var config by mutableStateOf(
+        prefs.getString(KEY_CURRENT, null)?.let { ThemeConfig.fromJson(it) } ?: ThemeConfig()
+    )
+        private set
+
+    val saved = mutableStateListOf<ThemeConfig>().also { list ->
+        runCatching {
+            val arr = JSONArray(prefs.getString(KEY_SAVED, "[]"))
+            for (i in 0 until arr.length()) ThemeConfig.fromJson(arr.getString(i))?.let(list::add)
+        }
+    }
+
+    /** ترتيب تطبيقات الشريط السفلي (أسماء الحزم). */
+    var dockPackages by mutableStateOf(
+        prefs.getString(KEY_DOCK, "")?.split(",")?.filter { it.isNotBlank() } ?: emptyList()
+    )
+        private set
+
+    fun update(transform: (ThemeConfig) -> ThemeConfig) {
+        config = transform(config)
+        prefs.edit().putString(KEY_CURRENT, config.toJson()).apply()
+    }
+
+    fun apply(theme: ThemeConfig) = update { theme }
+
+    fun resetToDefault() = apply(ThemeConfig())
+
+    fun saveCurrent() {
+        val idx = saved.indexOfFirst { it.name == config.name }
+        if (idx >= 0) saved[idx] = config else saved.add(config)
+        persistSaved()
+    }
+
+    fun delete(theme: ThemeConfig) {
+        saved.remove(theme)
+        persistSaved()
+    }
+
+    fun toggleDock(pkg: String, max: Int) {
+        val list = dockPackages.toMutableList()
+        if (!list.remove(pkg) && list.size < max) list.add(pkg)
+        dockPackages = list
+        prefs.edit().putString(KEY_DOCK, list.joinToString(",")).apply()
+    }
+
+    private fun persistSaved() {
+        val arr = JSONArray()
+        saved.forEach { arr.put(it.toJson()) }
+        prefs.edit().putString(KEY_SAVED, arr.toString()).apply()
+    }
+
+    private companion object {
+        const val KEY_CURRENT = "current"
+        const val KEY_SAVED = "saved"
+        const val KEY_DOCK = "dock"
+    }
+}
+
+
+==================== FILE: app/src/main/java/com/aurora/themes/model/Presets.kt ====================
+package com.aurora.themes.model
+
+/** ثيمات جاهزة بتصاميم مختلفة تماما. */
+object Presets {
+    val all: List<ThemeConfig> = listOf(
+        ThemeConfig(), // Aurora
+
+        ThemeConfig(
+            name = "Midnight • منتصف الليل",
+            primary = 0xFF4DA3FF, secondary = 0xFF9AD0FF,
+            bgStart = 0xFF02040A, bgEnd = 0xFF0B1A33, surface = 0xFF0F1A2E,
+            iconShape = IconShape.CIRCLE, wallpaper = WallpaperStyle.RADIAL
+        ),
+        ThemeConfig(
+            name = "Sakura • ساكورا",
+            darkMode = false,
+            primary = 0xFFE6457E, secondary = 0xFFFFB3C9,
+            bgStart = 0xFFFFE9F0, bgEnd = 0xFFFFB8D1, textColor = 0xFF3A1222, surface = 0xFFFFFFFF,
+            iconShape = IconShape.TEARDROP, wallpaper = WallpaperStyle.MESH,
+            glassAlpha = 0.7f, shadow = 0.3f
+        ),
+        ThemeConfig(
+            name = "Ocean • المحيط",
+            primary = 0xFF00D1D1, secondary = 0xFF3D8BFF,
+            bgStart = 0xFF021B2B, bgEnd = 0xFF006A8E, surface = 0xFF06324A,
+            iconShape = IconShape.ROUNDED, wallpaper = WallpaperStyle.GRADIENT
+        ),
+        ThemeConfig(
+            name = "Forest • الغابة",
+            primary = 0xFF6BE675, secondary = 0xFFC8F26B,
+            bgStart = 0xFF08150C, bgEnd = 0xFF1F5130, surface = 0xFF10281A,
+            iconShape = IconShape.HEXAGON, wallpaper = WallpaperStyle.RADIAL,
+            font = FontChoice.SERIF
+        ),
+        ThemeConfig(
+            name = "Sunset • الغروب",
+            primary = 0xFFFF7A45, secondary = 0xFFFFC857,
+            bgStart = 0xFF2B0B3F, bgEnd = 0xFFFF6B4A, surface = 0xFF3A1550,
+            iconShape = IconShape.CIRCLE, wallpaper = WallpaperStyle.GRADIENT,
+            clockStyle = ClockStyle.BIG
+        ),
+        ThemeConfig(
+            name = "Mono • أحادي",
+            darkMode = false,
+            primary = 0xFF111111, secondary = 0xFF666666,
+            bgStart = 0xFFF4F4F2, bgEnd = 0xFFDCDCD6, textColor = 0xFF111111, surface = 0xFFFFFFFF,
+            iconShape = IconShape.SQUARE, iconTint = IconTint.MONO, iconPlate = true,
+            wallpaper = WallpaperStyle.SOLID, cornerPercent = 8, shadow = 0.2f, glassAlpha = 0.85f,
+            font = FontChoice.MONO, dockStyle = DockStyle.SOLID
+        ),
+        ThemeConfig(
+            name = "Neon • نيون",
+            primary = 0xFFFF2BD6, secondary = 0xFF00F0FF,
+            bgStart = 0xFF05000F, bgEnd = 0xFF2A0050, surface = 0xFF14002B,
+            iconShape = IconShape.SQUIRCLE, iconTint = IconTint.ACCENT, iconPlate = true,
+            wallpaper = WallpaperStyle.MESH, glassAlpha = 0.35f, dockStyle = DockStyle.FLOATING
+        ),
+        ThemeConfig(
+            name = "Desert • الصحراء",
+            darkMode = false,
+            primary = 0xFFB5651D, secondary = 0xFFE0A458,
+            bgStart = 0xFFFFF1D6, bgEnd = 0xFFE7B97A, textColor = 0xFF3B2410, surface = 0xFFFFF8EA,
+            iconShape = IconShape.ROUNDED, wallpaper = WallpaperStyle.GRADIENT,
+            font = FontChoice.SERIF, glassAlpha = 0.75f
+        ),
+        ThemeConfig(
+            name = "Royal • ملكي",
+            primary = 0xFFFFC94D, secondary = 0xFFB98CFF,
+            bgStart = 0xFF14052B, bgEnd = 0xFF3B0F6B, surface = 0xFF220A44,
+            iconShape = IconShape.TEARDROP, wallpaper = WallpaperStyle.RADIAL,
+            font = FontChoice.SERIF, dockStyle = DockStyle.FLOATING
+        )
+    )
+}
+
+
+==================== FILE: app/src/main/java/com/aurora/themes/model/ThemeConfig.kt ====================
+package com.aurora.themes.model
+
+import androidx.annotation.StringRes
+import com.aurora.themes.R
+import org.json.JSONObject
+
+enum class IconShape(@StringRes val label: Int) {
+    CIRCLE(R.string.shape_circle),
+    SQUIRCLE(R.string.shape_squircle),
+    ROUNDED(R.string.shape_rounded),
+    SQUARE(R.string.shape_square),
+    TEARDROP(R.string.shape_teardrop),
+    HEXAGON(R.string.shape_hexagon)
+}
+
+enum class IconTint(@StringRes val label: Int) {
+    NONE(R.string.tint_none),
+    ACCENT(R.string.tint_accent),
+    MONO(R.string.tint_mono)
+}
+
+enum class FontChoice(@StringRes val label: Int) {
+    DEFAULT(R.string.font_default),
+    SERIF(R.string.font_serif),
+    MONO(R.string.font_mono),
+    CURSIVE(R.string.font_cursive)
+}
+
+enum class WallpaperStyle(@StringRes val label: Int) {
+    GRADIENT(R.string.wp_gradient),
+    RADIAL(R.string.wp_radial),
+    MESH(R.string.wp_mesh),
+    SOLID(R.string.wp_solid)
+}
+
+enum class ClockStyle(@StringRes val label: Int) {
+    BIG(R.string.clock_big),
+    MINIMAL(R.string.clock_minimal),
+    HIDDEN(R.string.clock_hidden)
+}
+
+enum class DockStyle(@StringRes val label: Int) {
+    GLASS(R.string.dock_glass),
+    SOLID(R.string.dock_solid),
+    FLOATING(R.string.dock_floating),
+    NONE(R.string.dock_none)
+}
+
+/**
+ * كل إعدادات الثيم في كائن واحد غير قابل للتغيير.
+ * الألوان مخزنة كـ ARGB داخل Long.
+ */
+data class ThemeConfig(
+    val name: String = "Aurora • أورورا",
+
+    // الألوان
+    val darkMode: Boolean = true,
+    val primary: Long = 0xFF8F6BFF,
+    val secondary: Long = 0xFF35E0C2,
+    val bgStart: Long = 0xFF0E0B1F,
+    val bgEnd: Long = 0xFF2A1B6B,
+    val textColor: Long = 0xFFFFFFFF,
+    val surface: Long = 0xFF1B1536,
+
+    // الأيقونات
+    val iconShape: IconShape = IconShape.SQUIRCLE,
+    val iconSizeDp: Int = 56,
+    val iconTint: IconTint = IconTint.NONE,
+    val iconPlate: Boolean = true,
+    val showLabels: Boolean = true,
+    val labelSizeSp: Int = 11,
+
+    // التخطيط
+    val columns: Int = 4,
+    val rows: Int = 5,
+    val drawerColumns: Int = 4,
+    val dockStyle: DockStyle = DockStyle.GLASS,
+    val dockApps: Int = 4,
+    val showSearch: Boolean = true,
+    val clockStyle: ClockStyle = ClockStyle.BIG,
+    val cornerPercent: Int = 30,
+
+    // الخلفية
+    val wallpaper: WallpaperStyle = WallpaperStyle.MESH,
+
+    // الخط
+    val font: FontChoice = FontChoice.DEFAULT,
+    val fontScale: Float = 1f,
+
+    // التأثيرات
+    val glassAlpha: Float = 0.55f,
+    val shadow: Float = 0.5f,
+    val animSpeed: Float = 1f,
+    val glassBorder: Boolean = true
+) {
+    fun toJson(): String = JSONObject().apply {
+        put("name", name)
+        put("darkMode", darkMode)
+        put("primary", primary)
+        put("secondary", secondary)
+        put("bgStart", bgStart)
+        put("bgEnd", bgEnd)
+        put("textColor", textColor)
+        put("surface", surface)
+        put("iconShape", iconShape.name)
+        put("iconSizeDp", iconSizeDp)
+        put("iconTint", iconTint.name)
+        put("iconPlate", iconPlate)
+        put("showLabels", showLabels)
+        put("labelSizeSp", labelSizeSp)
+        put("columns", columns)
+        put("rows", rows)
+        put("drawerColumns", drawerColumns)
+        put("dockStyle", dockStyle.name)
+        put("dockApps", dockApps)
+        put("showSearch", showSearch)
+        put("clockStyle", clockStyle.name)
+        put("cornerPercent", cornerPercent)
+        put("wallpaper", wallpaper.name)
+        put("font", font.name)
+        put("fontScale", fontScale.toDouble())
+        put("glassAlpha", glassAlpha.toDouble())
+        put("shadow", shadow.toDouble())
+        put("animSpeed", animSpeed.toDouble())
+        put("glassBorder", glassBorder)
+    }.toString()
+
+    companion object {
+        private inline fun <reified E : Enum<E>> JSONObject.enumOr(key: String, def: E): E =
+            runCatching { enumValueOf<E>(getString(key)) }.getOrDefault(def)
+
+        /** يرجع null إذا كان النص ليس JSON صالحا. القيم الناقصة تأخذ الافتراضي. */
+        fun fromJson(text: String): ThemeConfig? = runCatching {
+            val j = JSONObject(text)
+            val d = ThemeConfig()
+            ThemeConfig(
+                name = j.optString("name", d.name),
+                darkMode = j.optBoolean("darkMode", d.darkMode),
+                primary = j.optLong("primary", d.primary),
+                secondary = j.optLong("secondary", d.secondary),
+                bgStart = j.optLong("bgStart", d.bgStart),
+                bgEnd = j.optLong("bgEnd", d.bgEnd),
+                textColor = j.optLong("textColor", d.textColor),
+                surface = j.optLong("surface", d.surface),
+                iconShape = j.enumOr("iconShape", d.iconShape),
+                iconSizeDp = j.optInt("iconSizeDp", d.iconSizeDp).coerceIn(36, 80),
+                iconTint = j.enumOr("iconTint", d.iconTint),
+                iconPlate = j.optBoolean("iconPlate", d.iconPlate),
+                showLabels = j.optBoolean("showLabels", d.showLabels),
+                labelSizeSp = j.optInt("labelSizeSp", d.labelSizeSp).coerceIn(8, 16),
+                columns = j.optInt("columns", d.columns).coerceIn(3, 6),
+                rows = j.optInt("rows", d.rows).coerceIn(3, 7),
+                drawerColumns = j.optInt("drawerColumns", d.drawerColumns).coerceIn(3, 6),
+                dockStyle = j.enumOr("dockStyle", d.dockStyle),
+                dockApps = j.optInt("dockApps", d.dockApps).coerceIn(3, 6),
+                showSearch = j.optBoolean("showSearch", d.showSearch),
+                clockStyle = j.enumOr("clockStyle", d.clockStyle),
+                cornerPercent = j.optInt("cornerPercent", d.cornerPercent).coerceIn(0, 50),
+                wallpaper = j.enumOr("wallpaper", d.wallpaper),
+                font = j.enumOr("font", d.font),
+                fontScale = j.optDouble("fontScale", d.fontScale.toDouble()).toFloat().coerceIn(0.8f, 1.4f),
+                glassAlpha = j.optDouble("glassAlpha", d.glassAlpha.toDouble()).toFloat().coerceIn(0f, 1f),
+                shadow = j.optDouble("shadow", d.shadow.toDouble()).toFloat().coerceIn(0f, 1f),
+                animSpeed = j.optDouble("animSpeed", d.animSpeed.toDouble()).toFloat().coerceIn(0.5f, 2f),
+                glassBorder = j.optBoolean("glassBorder", d.glassBorder)
+            )
+        }.getOrNull()
+    }
+}
+
+
+==================== FILE: app/src/main/java/com/aurora/themes/ui/Components.kt ====================
+package com.aurora.themes.ui
+
+import android.graphics.Color as AColor
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)
+    )
+}
+
+@Composable
+fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+        Switch(checked, onChange)
+    }
+}
+
+@Composable
+fun SliderRow(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int = 0,
+    display: (Float) -> String = { "%.0f".format(it) },
+    onChange: (Float) -> Unit
+) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Row {
+            Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+            Text(display(value), color = MaterialTheme.colorScheme.primary)
+        }
+        Slider(value, onChange, valueRange = range, steps = steps)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> ChipRow(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { opt ->
+            FilterChip(
+                selected = opt == selected,
+                onClick = { onSelect(opt) },
+                label = { Text(label(opt)) }
+            )
+        }
+    }
+}
+
+@Composable
+fun ColorRow(label: String, color: Long, onChange: (Long) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clickable { open = true }.padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+        Box(
+            Modifier.size(34.dp)
+                .clip(CircleShape)
+                .background(color.c())
+                .border(BorderStroke(2.dp, Color.White.copy(alpha = 0.6f)), CircleShape)
+        )
+    }
+    if (open) ColorPickerDialog(color, { open = false }, onChange)
+}
+
+@Composable
+fun ColorPickerDialog(initial: Long, onDismiss: () -> Unit, onPick: (Long) -> Unit) {
+    val hsv = remember {
+        FloatArray(3).also { AColor.colorToHSV(initial.toInt(), it) }
+    }
+    var h by remember { mutableStateOf(hsv[0]) }
+    var s by remember { mutableStateOf(hsv[1]) }
+    var v by remember { mutableStateOf(hsv[2]) }
+    var hexText by remember { mutableStateOf("") }
+
+    fun current(): Long = AColor.HSVToColor(floatArrayOf(h, s, v)).toLong() and 0xFFFFFFFFL
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(com.aurora.themes.R.string.pick_color)) },
+        text = {
+            Column {
+                Box(
+                    Modifier.fillMaxWidth().height(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(current().c())
+                )
+                SliderRow(stringResource(com.aurora.themes.R.string.hue), h, 0f..360f) { h = it }
+                SliderRow(
+                    stringResource(com.aurora.themes.R.string.saturation), s, 0f..1f,
+                    display = { "%.0f%%".format(it * 100) }
+                ) { s = it }
+                SliderRow(
+                    stringResource(com.aurora.themes.R.string.brightness), v, 0f..1f,
+                    display = { "%.0f%%".format(it * 100) }
+                ) { v = it }
+                OutlinedTextField(
+                    value = hexText,
+                    onValueChange = { t ->
+                        hexText = t.take(7)
+                        runCatching { AColor.parseColor(if (t.startsWith("#")) t else "#$t") }
+                            .getOrNull()?.let { argb ->
+                                val a = FloatArray(3)
+                                AColor.colorToHSV(argb, a)
+                                h = a[0]; s = a[1]; v = a[2]
+                            }
+                    },
+                    label = { Text(stringResource(com.aurora.themes.R.string.hex) + "  #RRGGBB") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onPick(current()); onDismiss() }) {
+                Text(stringResource(com.aurora.themes.R.string.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(com.aurora.themes.R.string.cancel)) }
+        }
+    )
+}
+
+
+==================== FILE: app/src/main/java/com/aurora/themes/ui/Launcher.kt ====================
+package com.aurora.themes.ui
+
+import android.content.Context
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aurora.themes.R
+import com.aurora.themes.data.AppInfo
+import com.aurora.themes.data.AppsRepo
+import com.aurora.themes.model.ClockStyle
+import com.aurora.themes.model.DockStyle
+import com.aurora.themes.model.IconTint
+import com.aurora.themes.model.ThemeConfig
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** أيقونة تطبيق واحدة: شكل + لون + خلفية + اسم + حركة ضغط. */
+@Composable
+fun AppIcon(
+    app: AppInfo,
+    cfg: ThemeConfig,
+    showLabel: Boolean = cfg.showLabels,
+    onClick: () -> Unit
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.86f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium * cfg.animSpeed),
+        label = "press"
+    )
+    val shape = cfg.iconShape.toShape()
+    val size = cfg.iconSizeDp.dp
+    val filter = when (cfg.iconTint) {
+        IconTint.NONE -> null
+        IconTint.ACCENT -> ColorFilter.tint(cfg.primary.c(), androidx.compose.ui.graphics.BlendMode.SrcIn)
+        IconTint.MONO -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(4.dp)
+    ) {
+        Box(
+            Modifier
+                .size(size)
+                .shadow((cfg.shadow * 12).dp, shape, clip = false,
+                    ambientColor = cfg.primary.c(), spotColor = cfg.primary.c())
+                .clip(shape)
+                .then(
+                    if (cfg.iconPlate) Modifier.background(
+                        Brush.linearGradient(
+                            listOf(cfg.surface.c().copy(alpha = 0.95f), cfg.surface.c().copy(alpha = 0.7f))
+                        )
+                    ) else Modifier
+                )
+                .then(
+                    if (cfg.glassBorder) Modifier.border(1.dp, Color.White.copy(alpha = 0.18f), shape) else Modifier
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                bitmap = app.icon,
+                contentDescription = app.label,
+                colorFilter = filter,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(size * if (cfg.iconPlate) 0.72f else 1f)
+            )
+        }
+        if (showLabel) {
+            Text(
+                app.label,
+                color = cfg.textColor.c(),
+                fontSize = (cfg.labelSizeSp * cfg.fontScale).sp,
+                fontFamily = cfg.font.family(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp).size(width = size + 16.dp, height = 18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun glassModifier(cfg: ThemeConfig, radius: Int = 28): Modifier {
+    val shape = RoundedCornerShape(radius.dp)
+    return Modifier
+        .clip(shape)
+        .background(cfg.surface.c().copy(alpha = cfg.glassAlpha))
+        .then(if (cfg.glassBorder) Modifier.border(1.dp, Color.White.copy(alpha = 0.2f), shape) else Modifier)
+}
+
+@Composable
+fun ClockBlock(cfg: ThemeConfig) {
+    if (cfg.clockStyle == ClockStyle.HIDDEN) return
+    val now by produceState(Date()) {
+        while (true) { value = Date(); delay(15_000) }
+    }
+    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
+    val date = SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(now)
+    val big = cfg.clockStyle == ClockStyle.BIG
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = if (big) 12.dp else 4.dp)) {
+        if (big) {
+            Text(
+                time,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    brush = Brush.linearGradient(listOf(cfg.textColor.c(), cfg.secondary.c())),
+                    fontFamily = cfg.font.family(),
+                    fontSize = (64 * cfg.fontScale).sp
+                )
+            )
+        } else {
+            Text(
+                time,
+                color = cfg.textColor.c(),
+                fontFamily = cfg.font.family(),
+                fontSize = (32 * cfg.fontScale).sp
+            )
+        }
+        Text(
+            date,
+            color = cfg.textColor.c().copy(alpha = 0.75f),
+            fontFamily = cfg.font.family(),
+            fontSize = (15 * cfg.fontScale).sp
+        )
+    }
+}
+
+@Composable
+fun SearchPill(cfg: ThemeConfig, onClick: () -> Unit) {
+    Row(
+        glassModifier(cfg, 26)
+            .fillMaxWidth()
+            .height(52.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Filled.Search, null, tint = cfg.textColor.c().copy(alpha = 0.8f))
+        Spacer(Modifier.size(10.dp))
+        Text(
+            stringResource(R.string.search_apps),
+            color = cfg.textColor.c().copy(alpha = 0.7f),
+            fontFamily = cfg.font.family(),
+            fontSize = (15 * cfg.fontScale).sp
+        )
+    }
+}
+
+@Composable
+fun Dock(cfg: ThemeConfig, apps: List<AppInfo>, context: Context) {
+    if (cfg.dockStyle == DockStyle.NONE || apps.isEmpty()) return
+    val floating = cfg.dockStyle == DockStyle.FLOATING
+    val base = if (cfg.dockStyle == DockStyle.SOLID)
+        Modifier.clip(RoundedCornerShape((cfg.cornerPercent).dp + 12.dp)).background(cfg.surface.c())
+    else glassModifier(cfg, cfg.cornerPercent + 12)
+    Row(
+        base
+            .padding(horizontal = if (floating) 28.dp else 12.dp, vertical = 8.dp)
+            .fillMaxWidth(if (floating) 0.92f else 1f),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        apps.forEach { AppIcon(it, cfg, showLabel = false) { AppsRepo.launch(context, it.packageName) } }
+    }
+}
+
+enum class Screen { HOME, DRAWER, STUDIO }
+
+/**
+ * محتوى الشاشة الرئيسية. يتكيف مع الارتفاع المتاح ليُستخدم كمعاينة حية داخل الاستوديو.
+ */
+@Composable
+fun HomeContent(
+    cfg: ThemeConfig,
+    apps: List<AppInfo>,
+    dockPackages: List<String>,
+    interactive: Boolean,
+    onOpenDrawer: () -> Unit,
+    onOpenStudio: () -> Unit
+) {
+    val context = LocalContext.current
+    val dock = remember(apps, dockPackages, cfg.dockApps) {
+        val chosen = dockPackages.mapNotNull { p -> apps.firstOrNull { it.packageName == p } }
+        (if (chosen.isEmpty()) apps.take(cfg.dockApps) else chosen).take(cfg.dockApps)
+    }
+    val dockPkgs = dock.map { it.packageName }.toSet()
+    val grid = remember(apps, dockPkgs, cfg.columns, cfg.rows) {
+        apps.filter { it.packageName !in dockPkgs }.take(cfg.columns * cfg.rows)
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .pointerInput(interactive) {
+                if (interactive) {
+                    detectVerticalDragGestures { _, drag -> if (drag < -24f) onOpenDrawer() }
+                }
+            }
+            .pointerInput(interactive) {
+                if (interactive) detectTapGestures(onLongPress = { onOpenStudio() })
+            }
+    ) {
+        ClockBlock(cfg)
+        if (cfg.showSearch) {
+            Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                SearchPill(cfg) { if (interactive) onOpenDrawer() }
+            }
+        }
+        // الشبكة: صفوف ثابتة بعدد الأعمدة؛ تُقص تلقائيا إذا كانت المساحة صغيرة (المعاينة)
+        Column(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(0.dp)),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            grid.chunked(cfg.columns).forEach { rowApps ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    rowApps.forEach { app ->
+                        AppIcon(app, cfg) { if (interactive) AppsRepo.launch(context, app.packageName) }
+                    }
+                    repeat(cfg.columns - rowApps.size) { Spacer(Modifier.size(cfg.iconSizeDp.dp + 8.dp)) }
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
+            Dock(cfg, dock, context)
+        }
+    }
+}
+
+/** قائمة كل التطبيقات مع بحث فوري. */
+@Composable
+fun DrawerContent(cfg: ThemeConfig, apps: List<AppInfo>, onClose: () -> Unit) {
+    val context = LocalContext.current
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(apps, query) {
+        if (query.isBlank()) apps else apps.filter { it.label.contains(query, ignoreCase = true) }
+    }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(cfg.bgStart.c().copy(alpha = 0.88f))
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .pointerInput(Unit) {
+                detectVerticalDragGestures { _, drag -> if (drag > 40f && query.isEmpty()) onClose() }
+            }
+    ) {
+        TextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text(stringResource(R.string.search_apps)) },
+            leadingIcon = { Icon(Icons.Filled.Search, null) },
+            singleLine = true,
+            shape = RoundedCornerShape(26.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = cfg.surface.c().copy(alpha = cfg.glassAlpha),
+                unfocusedContainerColor = cfg.surface.c().copy(alpha = cfg.glassAlpha),
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                focusedTextColor = cfg.textColor.c(),
+                unfocusedTextColor = cfg.textColor.c(),
+                focusedPlaceholderColor = cfg.textColor.c().copy(alpha = 0.6f),
+                unfocusedPlaceholderColor = cfg.textColor.c().copy(alpha = 0.6f),
+                focusedLeadingIconColor = cfg.textColor.c(),
+                unfocusedLeadingIconColor = cfg.textColor.c()
+            ),
+            modifier = Modifier.fillMaxWidth().padding(16.dp)
+        )
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(cfg.drawerColumns),
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            items(filtered, key = { it.packageName }) { app ->
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    AppIcon(app, cfg) { AppsRepo.launch(context, app.packageName); onClose() }
+                }
+            }
+        }
+    }
+}
+
+
+==================== FILE: app/src/main/java/com/aurora/themes/ui/Studio.kt ====================
+package com.aurora.themes.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.widget.Toast
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.aurora.themes.R
+import com.aurora.themes.data.AppInfo
+import com.aurora.themes.data.ThemeViewModel
+import com.aurora.themes.model.ClockStyle
+import com.aurora.themes.model.DockStyle
+import com.aurora.themes.model.FontChoice
+import com.aurora.themes.model.IconShape
+import com.aurora.themes.model.IconTint
+import com.aurora.themes.model.Presets
+import com.aurora.themes.model.ThemeConfig
+import com.aurora.themes.model.WallpaperStyle
+import com.aurora.themes.util.WallpaperUtil
+import kotlinx.coroutines.launch
+
+private enum class StudioTab(@StringRes val title: Int) {
+    THEMES(R.string.tab_themes), COLORS(R.string.tab_colors), ICONS(R.string.tab_icons),
+    LAYOUT(R.string.tab_layout), WALLPAPER(R.string.tab_wallpaper), TEXT(R.string.tab_text),
+    EFFECTS(R.string.tab_effects), BACKUP(R.string.tab_backup)
+}
+
+/** لوحة التخصيص السفلية: كل تعديل ينعكس فورا على المعاينة الحية فوقها. */
+@Composable
+fun StudioPanel(vm: ThemeViewModel, apps: List<AppInfo>, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val cfg = vm.config
+    var tab by remember { mutableIntStateOf(0) }
+    Column(
+        modifier
+            .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+            .background(cfg.surface.c().copy(alpha = 0.97f))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+    ) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                cfg.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, stringResource(R.string.close), tint = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+        ScrollableTabRow(
+            selectedTabIndex = tab,
+            edgePadding = 8.dp,
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.primary,
+            divider = {}
+        ) {
+            StudioTab.entries.forEachIndexed { i, t ->
+                androidx.compose.material3.Tab(
+                    selected = tab == i,
+                    onClick = { tab = i },
+                    text = { Text(stringResource(t.title)) }
+                )
+            }
+        }
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding()
+        ) {
+            when (StudioTab.entries[tab]) {
+                StudioTab.THEMES -> ThemesTab(vm)
+                StudioTab.COLORS -> ColorsTab(vm)
+                StudioTab.ICONS -> IconsTab(vm, apps)
+                StudioTab.LAYOUT -> LayoutTab(vm, apps)
+                StudioTab.WALLPAPER -> WallpaperTab(vm)
+                StudioTab.TEXT -> TextTab(vm)
+                StudioTab.EFFECTS -> EffectsTab(vm)
+                StudioTab.BACKUP -> BackupTab(vm)
+            }
+        }
+    }
+}
+
+// ───────────────────────── تبويب الثيمات ─────────────────────────
+
+@Composable
+private fun ThemeSwatch(theme: ThemeConfig, selected: Boolean, onClick: () -> Unit, onDelete: (() -> Unit)? = null) {
+    Column(
+        Modifier.width(112.dp).clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier.size(112.dp, 150.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .drawBehind { drawWallpaper(theme) }
+                .border(
+                    if (selected) 3.dp else 1.dp,
+                    if (selected) theme.primary.c() else Color.White.copy(alpha = 0.2f),
+                    RoundedCornerShape(22.dp)
+                )
+        ) {
+            // أيقونات مصغرة تعكس شكل الثيم
+            Column(Modifier.align(Alignment.Center), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                repeat(3) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        repeat(3) { n ->
+                            Box(
+                                Modifier.size(22.dp)
+                                    .clip(theme.iconShape.toShape())
+                                    .background(if (n == 1) theme.primary.c() else theme.secondary.c().copy(alpha = 0.85f))
+                            )
+                        }
+                    }
+                }
+            }
+            if (onDelete != null) {
+                IconButton(onClick = onDelete, modifier = Modifier.align(Alignment.TopEnd).size(32.dp)) {
+                    Icon(Icons.Filled.Delete, stringResource(R.string.delete), tint = theme.textColor.c())
+                }
+            }
+        }
+        Text(
+            theme.name,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+    }
+}
+
+@Composable
+private fun ThemesTab(vm: ThemeViewModel) {
+    val ctx = LocalContext.current
+    SectionTitle(stringResource(R.string.presets))
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(Presets.all, key = { it.name }) { p ->
+            ThemeSwatch(p, selected = vm.config.name == p.name, onClick = { vm.apply(p) })
+        }
+    }
+    SectionTitle(stringResource(R.string.my_themes))
+    if (vm.saved.isEmpty()) {
+        Text(stringResource(R.string.no_saved), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    } else {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(vm.saved.toList(), key = { it.name }) { t ->
+                ThemeSwatch(t, vm.config.name == t.name, { vm.apply(t) }, { vm.delete(t) })
+            }
+        }
+    }
+    SectionTitle(stringResource(R.string.name))
+    OutlinedTextField(
+        value = vm.config.name,
+        onValueChange = { n -> vm.update { it.copy(name = n) } },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    val savedMsg = stringResource(R.string.saved_ok)
+    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { vm.saveCurrent(); Toast.makeText(ctx, savedMsg, Toast.LENGTH_SHORT).show() }) {
+            Text(stringResource(R.string.save_theme))
+        }
+        OutlinedButton(onClick = { vm.resetToDefault() }) { Text(stringResource(R.string.reset)) }
+    }
+}
+
+// ───────────────────────── الألوان ─────────────────────────
+
+@Composable
+private fun ColorsTab(vm: ThemeViewModel) {
+    val ctx = LocalContext.current
+    val c = vm.config
+    SwitchRow(stringResource(R.string.dark_mode), c.darkMode) { v -> vm.update { it.copy(darkMode = v) } }
+    ColorRow(stringResource(R.string.color_primary), c.primary) { v -> vm.update { it.copy(primary = v) } }
+    ColorRow(stringResource(R.string.color_secondary), c.secondary) { v -> vm.update { it.copy(secondary = v) } }
+    ColorRow(stringResource(R.string.color_bg_start), c.bgStart) { v -> vm.update { it.copy(bgStart = v) } }
+    ColorRow(stringResource(R.string.color_bg_end), c.bgEnd) { v -> vm.update { it.copy(bgEnd = v) } }
+    ColorRow(stringResource(R.string.color_surface), c.surface) { v -> vm.update { it.copy(surface = v) } }
+    ColorRow(stringResource(R.string.color_text), c.textColor) { v -> vm.update { it.copy(textColor = v) } }
+
+    val na = stringResource(R.string.import_system_na)
+    OutlinedButton(
+        onClick = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val dark = c.darkMode
+                val s = if (dark) androidx.compose.material3.dynamicDarkColorScheme(ctx)
+                else androidx.compose.material3.dynamicLightColorScheme(ctx)
+                fun Color.l(): Long = toArgb().toLong() and 0xFFFFFFFFL
+                vm.update {
+                    it.copy(
+                        primary = s.primary.l(), secondary = s.tertiary.l(),
+                        bgStart = s.background.l(), bgEnd = s.primaryContainer.l(),
+                        surface = s.surfaceVariant.l(), textColor = s.onBackground.l()
+                    )
+                }
+            } else Toast.makeText(ctx, na, Toast.LENGTH_SHORT).show()
+        },
+        modifier = Modifier.padding(top = 12.dp)
+    ) { Text(stringResource(R.string.import_system)) }
+}
+
+// ───────────────────────── الأيقونات ─────────────────────────
+
+@Composable
+private fun IconsTab(vm: ThemeViewModel, apps: List<AppInfo>) {
+    val c = vm.config
+    SectionTitle(stringResource(R.string.icon_shape))
+    ChipRow(IconShape.entries, c.iconShape, { stringResource(it.label) }) { v -> vm.update { it.copy(iconShape = v) } }
+    SectionTitle(stringResource(R.string.icon_tint))
+    ChipRow(IconTint.entries, c.iconTint, { stringResource(it.label) }) { v -> vm.update { it.copy(iconTint = v) } }
+    SliderRow(stringResource(R.string.icon_size), c.iconSizeDp.toFloat(), 40f..76f, display = { "${it.toInt()} dp" }) { v ->
+        vm.update { it.copy(iconSizeDp = v.toInt()) }
+    }
+    SwitchRow(stringResource(R.string.icon_plate), c.iconPlate) { v -> vm.update { it.copy(iconPlate = v) } }
+    SwitchRow(stringResource(R.string.show_labels), c.showLabels) { v -> vm.update { it.copy(showLabels = v) } }
+    SliderRow(stringResource(R.string.label_size), c.labelSizeSp.toFloat(), 9f..15f, steps = 5, display = { "${it.toInt()} sp" }) { v ->
+        vm.update { it.copy(labelSizeSp = v.toInt()) }
+    }
+}
+
+// ───────────────────────── التخطيط ─────────────────────────
+
+@Composable
+private fun LayoutTab(vm: ThemeViewModel, apps: List<AppInfo>) {
+    val c = vm.config
+    SliderRow(stringResource(R.string.columns), c.columns.toFloat(), 3f..6f, steps = 2) { v -> vm.update { it.copy(columns = v.toInt()) } }
+    SliderRow(stringResource(R.string.rows), c.rows.toFloat(), 3f..7f, steps = 3) { v -> vm.update { it.copy(rows = v.toInt()) } }
+    SliderRow(stringResource(R.string.drawer_columns), c.drawerColumns.toFloat(), 3f..6f, steps = 2) { v -> vm.update { it.copy(drawerColumns = v.toInt()) } }
+    SliderRow(stringResource(R.string.dock_apps), c.dockApps.toFloat(), 3f..6f, steps = 2) { v -> vm.update { it.copy(dockApps = v.toInt()) } }
+    SliderRow(stringResource(R.string.corner), c.cornerPercent.toFloat(), 0f..50f, display = { "${it.toInt()}" }) { v -> vm.update { it.copy(cornerPercent = v.toInt()) } }
+    SectionTitle(stringResource(R.string.dock_style))
+    ChipRow(DockStyle.entries, c.dockStyle, { stringResource(it.label) }) { v -> vm.update { it.copy(dockStyle = v) } }
+    SectionTitle(stringResource(R.string.clock_style))
+    ChipRow(ClockStyle.entries, c.clockStyle, { stringResource(it.label) }) { v -> vm.update { it.copy(clockStyle = v) } }
+    SwitchRow(stringResource(R.string.show_search), c.showSearch) { v -> vm.update { it.copy(showSearch = v) } }
+
+    // اختيار تطبيقات الشريط السفلي بالضغط على الأيقونة
+    SectionTitle(stringResource(R.string.dock_apps))
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(apps, key = { it.packageName }) { app ->
+            val inDock = app.packageName in vm.dockPackages
+            Box(
+                Modifier.size(52.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .border(
+                        if (inDock) 3.dp else 1.dp,
+                        if (inDock) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.2f),
+                        RoundedCornerShape(16.dp)
+                    )
+                    .clickable { vm.toggleDock(app.packageName, c.dockApps) }
+                    .padding(6.dp)
+            ) {
+                androidx.compose.foundation.Image(app.icon, app.label, Modifier.fillMaxSize())
+            }
+        }
+    }
+}
+
+// ───────────────────────── الخلفية ─────────────────────────
+
+@Composable
+private fun WallpaperTab(vm: ThemeViewModel) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val ok = stringResource(R.string.wallpaper_applied)
+    val fail = stringResource(R.string.wallpaper_failed)
+    SectionTitle(stringResource(R.string.wallpaper_style))
+    ChipRow(WallpaperStyle.entries, vm.config.wallpaper, { stringResource(it.label) }) { v -> vm.update { it.copy(wallpaper = v) } }
+    ColorRow(stringResource(R.string.color_bg_start), vm.config.bgStart) { v -> vm.update { it.copy(bgStart = v) } }
+    ColorRow(stringResource(R.string.color_bg_end), vm.config.bgEnd) { v -> vm.update { it.copy(bgEnd = v) } }
+    Button(
+        onClick = {
+            scope.launch {
+                val done = WallpaperUtil.apply(ctx, vm.config)
+                Toast.makeText(ctx, if (done) ok else fail, Toast.LENGTH_SHORT).show()
+            }
+        },
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+    ) { Text(stringResource(R.string.apply_wallpaper)) }
+    OutlinedButton(
+        onClick = { WallpaperUtil.openDefaultLauncherSettings(ctx) },
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(stringResource(R.string.set_default)) }
+}
+
+// ───────────────────────── الخطوط ─────────────────────────
+
+@Composable
+private fun TextTab(vm: ThemeViewModel) {
+    val c = vm.config
+    SectionTitle(stringResource(R.string.font))
+    ChipRow(FontChoice.entries, c.font, { stringResource(it.label) }) { v -> vm.update { it.copy(font = v) } }
+    SliderRow(stringResource(R.string.font_scale), c.fontScale, 0.8f..1.4f, display = { "%.0f%%".format(it * 100) }) { v ->
+        vm.update { it.copy(fontScale = v) }
+    }
+    Text(
+        "Aurora — أورورا 123",
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(top = 12.dp)
+    )
+}
+
+// ───────────────────────── التأثيرات ─────────────────────────
+
+@Composable
+private fun EffectsTab(vm: ThemeViewModel) {
+    val c = vm.config
+    val pct: (Float) -> String = { "%.0f%%".format(it * 100) }
+    SliderRow(stringResource(R.string.glass), c.glassAlpha, 0f..1f, display = pct) { v -> vm.update { it.copy(glassAlpha = v) } }
+    SliderRow(stringResource(R.string.shadow), c.shadow, 0f..1f, display = pct) { v -> vm.update { it.copy(shadow = v) } }
+    SliderRow(stringResource(R.string.anim_speed), c.animSpeed, 0.5f..2f, display = { "%.1fx".format(it) }) { v -> vm.update { it.copy(animSpeed = v) } }
+    SwitchRow(stringResource(R.string.border), c.glassBorder) { v -> vm.update { it.copy(glassBorder = v) } }
+}
+
+// ───────────────────────── النسخ والمشاركة ─────────────────────────
+
+@Composable
+private fun BackupTab(vm: ThemeViewModel) {
+    val ctx = LocalContext.current
+    val imported = stringResource(R.string.imported)
+    val invalid = stringResource(R.string.invalid_theme)
+    Button(
+        onClick = {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, vm.config.toJson())
+            }
+            ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        },
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+    ) { Text(stringResource(R.string.export_theme)) }
+    OutlinedButton(
+        onClick = {
+            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val text = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty()
+            val theme = ThemeConfig.fromJson(text)
+            if (theme != null) { vm.apply(theme); Toast.makeText(ctx, imported, Toast.LENGTH_SHORT).show() }
+            else Toast.makeText(ctx, invalid, Toast.LENGTH_SHORT).show()
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(stringResource(R.string.import_clipboard)) }
+}
+
+
+==================== FILE: app/src/main/java/com/aurora/themes/ui/Theme.kt ====================
+package com.aurora.themes.ui
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextStyle as Ts
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.material3.Typography
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
+import com.aurora.themes.model.FontChoice
+import com.aurora.themes.model.IconShape
+import com.aurora.themes.model.ThemeConfig
+import com.aurora.themes.model.WallpaperStyle
+import kotlin.math.cos
+import kotlin.math.sin
+
+fun Long.c(): Color = Color(this)
+
+fun FontChoice.family(): FontFamily = when (this) {
+    FontChoice.DEFAULT -> FontFamily.Default
+    FontChoice.SERIF -> FontFamily.Serif
+    FontChoice.MONO -> FontFamily.Monospace
+    FontChoice.CURSIVE -> FontFamily.Cursive
+}
+
+private val hexagon = GenericShape { size, _ ->
+    val cx = size.width / 2f
+    val cy = size.height / 2f
+    val r = minOf(cx, cy)
+    for (i in 0 until 6) {
+        val a = Math.toRadians((60 * i - 90).toDouble())
+        val x = cx + r * cos(a).toFloat()
+        val y = cy + r * sin(a).toFloat()
+        if (i == 0) moveTo(x, y) else lineTo(x, y)
+    }
+    close()
+}
+
+fun IconShape.toShape(): Shape = when (this) {
+    IconShape.CIRCLE -> RoundedCornerShape(50)
+    IconShape.SQUIRCLE -> RoundedCornerShape(36)
+    IconShape.ROUNDED -> RoundedCornerShape(24)
+    IconShape.SQUARE -> RoundedCornerShape(8)
+    IconShape.TEARDROP -> RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 10, bottomStartPercent = 50)
+    IconShape.HEXAGON -> hexagon
+}
+
+/** رسم الخلفية - يستخدم على الشاشة وعند تصديرها كخلفية للنظام. */
+fun DrawScope.drawWallpaper(c: ThemeConfig) {
+    val start = c.bgStart.c()
+    val end = c.bgEnd.c()
+    val w = size.width
+    val h = size.height
+    when (c.wallpaper) {
+        WallpaperStyle.SOLID -> drawRect(start)
+        WallpaperStyle.GRADIENT -> drawRect(
+            Brush.linearGradient(listOf(start, end), Offset(0f, 0f), Offset(w * 0.5f, h))
+        )
+        WallpaperStyle.RADIAL -> drawRect(
+            Brush.radialGradient(
+                listOf(end, start),
+                center = Offset(w / 2f, h * 0.3f),
+                radius = maxOf(w, h) * 0.85f
+            )
+        )
+        WallpaperStyle.MESH -> {
+            drawRect(Brush.linearGradient(listOf(start, end), Offset(0f, 0f), Offset(w, h)))
+            fun blob(color: Color, cx: Float, cy: Float, r: Float) = drawCircle(
+                Brush.radialGradient(listOf(color.copy(alpha = 0.55f), Color.Transparent), Offset(cx, cy), r),
+                radius = r,
+                center = Offset(cx, cy)
+            )
+            blob(c.primary.c(), w * 0.15f, h * 0.18f, maxOf(w, h) * 0.55f)
+            blob(c.secondary.c(), w * 0.9f, h * 0.45f, maxOf(w, h) * 0.5f)
+            blob(c.primary.c(), w * 0.35f, h * 0.95f, maxOf(w, h) * 0.5f)
+        }
+    }
+}
+
+/** يحول الخلفية إلى Bitmap بمقاس الشاشة لتعيينها كخلفية للنظام. */
+fun renderWallpaper(c: ThemeConfig, width: Int, height: Int): Bitmap {
+    val image = ImageBitmap(width, height)
+    CanvasDrawScope().draw(
+        Density(1f), LayoutDirection.Ltr, Canvas(image), Size(width.toFloat(), height.toFloat())
+    ) { drawWallpaper(c) }
+    return image.asAndroidBitmap()
+}
+
+@Composable
+fun AuroraTheme(config: ThemeConfig, content: @Composable () -> Unit) {
+    val scheme = remember(config) {
+        if (config.darkMode) darkColorScheme(
+            primary = config.primary.c(),
+            secondary = config.secondary.c(),
+            background = config.bgStart.c(),
+            surface = config.surface.c(),
+            onSurface = config.textColor.c(),
+            onBackground = config.textColor.c(),
+            surfaceVariant = config.surface.c(),
+            onSurfaceVariant = config.textColor.c().copy(alpha = 0.75f)
+        ) else lightColorScheme(
+            primary = config.primary.c(),
+            secondary = config.secondary.c(),
+            background = config.bgStart.c(),
+            surface = config.surface.c(),
+            onSurface = config.textColor.c(),
+            onBackground = config.textColor.c(),
+            surfaceVariant = config.surface.c(),
+            onSurfaceVariant = config.textColor.c().copy(alpha = 0.75f)
+        )
+    }
+    val base = MaterialTheme.typography
+    val typography = remember(config.font, config.fontScale) {
+        fun Ts.scaled() = copy(
+            fontFamily = config.font.family(),
+            fontSize = if (fontSize.isSpecified) (fontSize.value * config.fontScale).sp else fontSize,
+            lineHeight = if (lineHeight.isSpecified) (lineHeight.value * config.fontScale).sp else lineHeight
+        )
+        Typography(
+            displayLarge = base.displayLarge.scaled(), displayMedium = base.displayMedium.scaled(),
+            displaySmall = base.displaySmall.scaled(), headlineLarge = base.headlineLarge.scaled(),
+            headlineMedium = base.headlineMedium.scaled(), headlineSmall = base.headlineSmall.scaled(),
+            titleLarge = base.titleLarge.scaled(), titleMedium = base.titleMedium.scaled(),
+            titleSmall = base.titleSmall.scaled(), bodyLarge = base.bodyLarge.scaled(),
+            bodyMedium = base.bodyMedium.scaled(), bodySmall = base.bodySmall.scaled(),
+            labelLarge = base.labelLarge.scaled(), labelMedium = base.labelMedium.scaled(),
+            labelSmall = base.labelSmall.scaled()
+        )
+    }
+    MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+}
+
+
+==================== FILE: app/src/main/java/com/aurora/themes/util/WallpaperUtil.kt ====================
+package com.aurora.themes.util
+
+import android.app.WallpaperManager
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import com.aurora.themes.model.ThemeConfig
+import com.aurora.themes.ui.renderWallpaper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+object WallpaperUtil {
+    /** يرسم خلفية الثيم بمقاس الشاشة ويعينها للشاشة الرئيسية والقفل. */
+    suspend fun apply(context: Context, config: ThemeConfig): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val m = context.resources.displayMetrics
+            val bmp = renderWallpaper(config, m.widthPixels, m.heightPixels)
+            WallpaperManager.getInstance(context).setBitmap(
+                bmp, null, true,
+                WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+            )
+            true
+        }.getOrDefault(false)
+    }
+
+    /** يفتح إعدادات اختيار الشاشة الرئيسية الافتراضية. */
+    fun openDefaultLauncherSettings(context: Context) {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+}
+
+
+==================== FILE: app/src/main/res/drawable/ic_foreground.xml ====================
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- كوكب/موجة أورورا -->
+    <path android:pathData="M54,30 C68,30 78,41 78,54 C78,67 68,78 54,78 C40,78 30,67 30,54 C30,41 40,30 54,30 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="30" android:startY="30"
+                android:endX="78" android:endY="78"
+                android:type="linear">
+                <item android:color="#FF8F6BFF" android:offset="0.0" />
+                <item android:color="#FF35E0C2" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#55FFFFFF"
+        android:pathData="M36,58 C46,50 60,66 72,52 C72,62 64,74 54,74 C46,74 38,68 36,58 Z" />
+</vector>
+
+
+==================== FILE: app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml ====================
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_bg" />
+    <foreground android:drawable="@drawable/ic_foreground" />
+</adaptive-icon>
+
+
+==================== FILE: app/src/main/res/values-ar/strings.xml ====================
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">أورورا للثيمات</string>
+
+    <string name="tab_themes">الثيمات</string>
+    <string name="tab_colors">الألوان</string>
+    <string name="tab_icons">الأيقونات</string>
+    <string name="tab_layout">التخطيط</string>
+    <string name="tab_wallpaper">الخلفية</string>
+    <string name="tab_text">الخطوط</string>
+    <string name="tab_effects">التأثيرات</string>
+    <string name="tab_backup">النسخ</string>
+
+    <string name="search_apps">ابحث عن تطبيق…</string>
+    <string name="drawer_hint">اسحب للأعلى لكل التطبيقات · اضغط مطولا للتخصيص</string>
+    <string name="customize">تخصيص</string>
+    <string name="close">إغلاق</string>
+    <string name="cancel">إلغاء</string>
+    <string name="ok">موافق</string>
+    <string name="reset">استعادة الافتراضي</string>
+    <string name="name">اسم الثيم</string>
+
+    <string name="presets">ثيمات جاهزة</string>
+    <string name="my_themes">ثيماتي</string>
+    <string name="save_theme">حفظ الثيم الحالي</string>
+    <string name="no_saved">لا توجد ثيمات محفوظة بعد</string>
+    <string name="delete">حذف</string>
+    <string name="saved_ok">تم حفظ الثيم</string>
+
+    <string name="dark_mode">واجهة داكنة</string>
+    <string name="color_primary">اللون الرئيسي</string>
+    <string name="color_secondary">اللون الثانوي</string>
+    <string name="color_bg_start">الخلفية (البداية)</string>
+    <string name="color_bg_end">الخلفية (النهاية)</string>
+    <string name="color_text">لون النص</string>
+    <string name="color_surface">لون البطاقات والشريط السفلي</string>
+    <string name="import_system">استيراد ألوان Material You</string>
+    <string name="import_system_na">ميزة Material You تحتاج أندرويد 12 أو أحدث</string>
+    <string name="pick_color">اختر لونا</string>
+    <string name="hue">الصبغة</string>
+    <string name="saturation">التشبع</string>
+    <string name="brightness">السطوع</string>
+    <string name="hex">الرمز</string>
+
+    <string name="icon_shape">شكل الأيقونة</string>
+    <string name="icon_size">حجم الأيقونة</string>
+    <string name="icon_tint">تلوين الأيقونات</string>
+    <string name="icon_plate">خلفية خلف الأيقونة</string>
+    <string name="show_labels">إظهار أسماء التطبيقات</string>
+    <string name="label_size">حجم الاسم</string>
+    <string name="shape_circle">دائرة</string>
+    <string name="shape_squircle">سكويركل</string>
+    <string name="shape_rounded">مستدير</string>
+    <string name="shape_square">مربع</string>
+    <string name="shape_teardrop">قطرة</string>
+    <string name="shape_hexagon">سداسي</string>
+    <string name="tint_none">الأصلي</string>
+    <string name="tint_accent">لون الثيم</string>
+    <string name="tint_mono">أحادي اللون</string>
+
+    <string name="columns">الأعمدة</string>
+    <string name="rows">الصفوف</string>
+    <string name="drawer_columns">أعمدة قائمة التطبيقات</string>
+    <string name="dock_style">نمط الشريط السفلي</string>
+    <string name="dock_apps">تطبيقات الشريط السفلي</string>
+    <string name="show_search">شريط البحث</string>
+    <string name="clock_style">نمط الساعة</string>
+    <string name="corner">استدارة الزوايا</string>
+    <string name="dock_glass">زجاجي</string>
+    <string name="dock_solid">صلب</string>
+    <string name="dock_floating">عائم</string>
+    <string name="dock_none">بدون</string>
+    <string name="clock_big">كبيرة</string>
+    <string name="clock_minimal">بسيطة</string>
+    <string name="clock_hidden">مخفية</string>
+
+    <string name="wallpaper_style">نمط الخلفية</string>
+    <string name="wp_gradient">تدرج</string>
+    <string name="wp_radial">دائري</string>
+    <string name="wp_mesh">شبكي</string>
+    <string name="wp_solid">لون ثابت</string>
+    <string name="apply_wallpaper">تطبيق على الشاشة الرئيسية والقفل</string>
+    <string name="wallpaper_applied">تم تطبيق الخلفية</string>
+    <string name="wallpaper_failed">تعذر تعيين الخلفية</string>
+    <string name="set_default">تعيين كشاشة رئيسية افتراضية</string>
+
+    <string name="font">الخط</string>
+    <string name="font_scale">حجم النص</string>
+    <string name="font_default">افتراضي</string>
+    <string name="font_serif">سيريف</string>
+    <string name="font_mono">أحادي المسافة</string>
+    <string name="font_cursive">مائل</string>
+
+    <string name="glass">شفافية الزجاج</string>
+    <string name="shadow">عمق الظل</string>
+    <string name="anim_speed">سرعة الحركة</string>
+    <string name="border">حدود زجاجية</string>
+
+    <string name="export_theme">مشاركة الثيم (JSON)</string>
+    <string name="import_clipboard">استيراد ثيم من الحافظة</string>
+    <string name="imported">تم استيراد الثيم</string>
+    <string name="invalid_theme">الحافظة لا تحتوي على ثيم صالح</string>
+</resources>
+
+
+==================== FILE: app/src/main/res/values/colors.xml ====================
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="aurora_bg">#FF0E0B1F</color>
+    <color name="ic_bg">#FF2A1B6B</color>
+</resources>
+
+
+==================== FILE: app/src/main/res/values/strings.xml ====================
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aurora Themes</string>
+
+    <!-- Tabs -->
+    <string name="tab_themes">Themes</string>
+    <string name="tab_colors">Colors</string>
+    <string name="tab_icons">Icons</string>
+    <string name="tab_layout">Layout</string>
+    <string name="tab_wallpaper">Wallpaper</string>
+    <string name="tab_text">Text</string>
+    <string name="tab_effects">Effects</string>
+    <string name="tab_backup">Backup</string>
+
+    <!-- General -->
+    <string name="search_apps">Search apps…</string>
+    <string name="drawer_hint">Swipe up for all apps · Long-press to customize</string>
+    <string name="customize">Customize</string>
+    <string name="close">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="reset">Reset to default</string>
+    <string name="name">Theme name</string>
+
+    <!-- Themes tab -->
+    <string name="presets">Ready-made themes</string>
+    <string name="my_themes">My themes</string>
+    <string name="save_theme">Save current theme</string>
+    <string name="no_saved">No saved themes yet</string>
+    <string name="delete">Delete</string>
+    <string name="saved_ok">Theme saved</string>
+
+    <!-- Colors tab -->
+    <string name="dark_mode">Dark interface</string>
+    <string name="color_primary">Accent color</string>
+    <string name="color_secondary">Secondary color</string>
+    <string name="color_bg_start">Background (start)</string>
+    <string name="color_bg_end">Background (end)</string>
+    <string name="color_text">Text color</string>
+    <string name="color_surface">Cards / dock color</string>
+    <string name="import_system">Import Material You colors</string>
+    <string name="import_system_na">Material You needs Android 12 or later</string>
+    <string name="pick_color">Pick a color</string>
+    <string name="hue">Hue</string>
+    <string name="saturation">Saturation</string>
+    <string name="brightness">Brightness</string>
+    <string name="hex">Hex</string>
+
+    <!-- Icons tab -->
+    <string name="icon_shape">Icon shape</string>
+    <string name="icon_size">Icon size</string>
+    <string name="icon_tint">Icon tint</string>
+    <string name="icon_plate">Icon background plate</string>
+    <string name="show_labels">Show app names</string>
+    <string name="label_size">Name size</string>
+    <string name="shape_circle">Circle</string>
+    <string name="shape_squircle">Squircle</string>
+    <string name="shape_rounded">Rounded</string>
+    <string name="shape_square">Square</string>
+    <string name="shape_teardrop">Teardrop</string>
+    <string name="shape_hexagon">Hexagon</string>
+    <string name="tint_none">Original</string>
+    <string name="tint_accent">Accent</string>
+    <string name="tint_mono">Monochrome</string>
+
+    <!-- Layout tab -->
+    <string name="columns">Columns</string>
+    <string name="rows">Rows</string>
+    <string name="drawer_columns">Drawer columns</string>
+    <string name="dock_style">Dock style</string>
+    <string name="dock_apps">Dock apps</string>
+    <string name="show_search">Search bar</string>
+    <string name="clock_style">Clock style</string>
+    <string name="corner">Corner roundness</string>
+    <string name="dock_glass">Glass</string>
+    <string name="dock_solid">Solid</string>
+    <string name="dock_floating">Floating</string>
+    <string name="dock_none">None</string>
+    <string name="clock_big">Big</string>
+    <string name="clock_minimal">Minimal</string>
+    <string name="clock_hidden">Hidden</string>
+
+    <!-- Wallpaper tab -->
+    <string name="wallpaper_style">Wallpaper style</string>
+    <string name="wp_gradient">Gradient</string>
+    <string name="wp_radial">Radial</string>
+    <string name="wp_mesh">Mesh</string>
+    <string name="wp_solid">Solid</string>
+    <string name="apply_wallpaper">Apply to home &amp; lock screen</string>
+    <string name="wallpaper_applied">Wallpaper applied</string>
+    <string name="wallpaper_failed">Could not set wallpaper</string>
+    <string name="set_default">Set as default launcher</string>
+
+    <!-- Text tab -->
+    <string name="font">Font</string>
+    <string name="font_scale">Text scale</string>
+    <string name="font_default">Default</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_mono">Mono</string>
+    <string name="font_cursive">Cursive</string>
+
+    <!-- Effects -->
+    <string name="glass">Glass transparency</string>
+    <string name="shadow">Shadow depth</string>
+    <string name="anim_speed">Animation speed</string>
+    <string name="border">Glass border</string>
+
+    <!-- Backup -->
+    <string name="export_theme">Share theme (JSON)</string>
+    <string name="import_clipboard">Import theme from clipboard</string>
+    <string name="imported">Theme imported</string>
+    <string name="invalid_theme">Clipboard does not contain a valid theme</string>
+</resources>
+
+
+==================== FILE: app/src/main/res/values/themes.xml ====================
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Aurora" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowBackground">@color/aurora_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>
+
+
+==================== FILE: build.gradle.kts ====================
+plugins {
+    id("com.android.application") version "8.7.3" apply false
+    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+}
+
+
+==================== FILE: gradle.properties ====================
+org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+org.gradle.caching=true
+android.useAndroidX=true
+android.nonTransitiveRClass=true
+kotlin.code.style=official
+
+
+==================== FILE: settings.gradle.kts ====================
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "AuroraThemes"
+include(":app")
