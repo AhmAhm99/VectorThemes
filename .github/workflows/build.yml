@@ -38,7 +38,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AuroraThemes-apk
+          name: VictorThemes-apk
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
@@ -90,7 +90,7 @@ SOFTWARE.
 
 
 ==================== FILE: README.md ====================
-# Aurora Themes · أورورا للثيمات
+# Victor Themes · فيكتور للثيمات
 
 **AR:** لانشر وتطبيق ثيمات متكامل لأندرويد (Kotlin + Jetpack Compose) يغيّر شكل الهاتف: الشاشة الرئيسية، قائمة التطبيقات، الأيقونات، الألوان، الخطوط، الخلفية، والتأثيرات – مع معاينة حية فورية.
 
@@ -98,7 +98,7 @@ SOFTWARE.
 
 ## المزايا · Features
 
-- 10 ثيمات جاهزة (Aurora, Midnight, Sakura, Ocean, Forest, Sunset, Mono, Neon, Desert, Royal) وإمكانية حفظ ثيماتك الخاصة
+- 10 ثيمات جاهزة (Victor, Midnight, Sakura, Ocean, Forest, Sunset, Mono, Neon, Desert, Royal) وإمكانية حفظ ثيماتك الخاصة
 - ألوان يدوية كاملة (منتقي HSV + رمز HEX) واستيراد ألوان Material You (أندرويد 12+)
 - أشكال أيقونات: دائرة، سكويركل، مستدير، مربع، قطرة، سداسي + تلوين (أصلي/لون الثيم/أحادي) + حجم + خلفية خلف الأيقونة
 - تخطيط: أعمدة/صفوف، قائمة تطبيقات، شريط سفلي (زجاجي/صلب/عائم) واختيار تطبيقاته، ساعة، شريط بحث، استدارة الزوايا
@@ -608,7 +608,7 @@ enum class DockStyle(@StringRes val label: Int) {
  * الألوان مخزنة كـ ARGB داخل Long.
  */
 data class ThemeConfig(
-    val name: String = "Aurora • أورورا",
+    val name: String = "Victor • فيكتور",
 
     // الألوان
     val darkMode: Boolean = true,
@@ -1592,7 +1592,7 @@ private fun TextTab(vm: ThemeViewModel) {
         vm.update { it.copy(fontScale = v) }
     }
     Text(
-        "Aurora — أورورا 123",
+        "Victor — فيكتور 123",
         style = MaterialTheme.typography.headlineMedium,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 12.dp)
@@ -1867,7 +1867,7 @@ object WallpaperUtil {
 ==================== FILE: app/src/main/res/values-ar/strings.xml ====================
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">أورورا للثيمات</string>
+    <string name="app_name">فيكتور للثيمات</string>
 
     <string name="tab_themes">الثيمات</string>
     <string name="tab_colors">الألوان</string>
@@ -1981,7 +1981,7 @@ object WallpaperUtil {
 ==================== FILE: app/src/main/res/values/strings.xml ====================
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Aurora Themes</string>
+    <string name="app_name">Victor Themes</string>
 
     <!-- Tabs -->
     <string name="tab_themes">Themes</string>
@@ -2139,5 +2139,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AuroraThemes"
+rootProject.name = "VictorThemes"
 include(":app")
