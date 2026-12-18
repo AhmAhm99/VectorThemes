@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Victor Themes</string>
+
+    <!-- Tabs -->
+    <string name="tab_themes">Themes</string>
+    <string name="tab_colors">Colors</string>
+    <string name="tab_icons">Icons</string>
+    <string name="tab_layout">Layout</string>
+    <string name="tab_wallpaper">Wallpaper</string>
+    <string name="tab_text">Text</string>
+    <string name="tab_effects">Effects</string>
+    <string name="tab_backup">Backup</string>
+
+    <!-- General -->
+    <string name="search_apps">Search apps…</string>
+    <string name="drawer_hint">Swipe up for all apps · Long-press to customize</string>
+    <string name="customize">Customize</string>
+    <string name="close">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="reset">Reset to default</string>
+    <string name="name">Theme name</string>
+
+    <!-- Themes tab -->
+    <string name="presets">Ready-made themes</string>
+    <string name="my_themes">My themes</string>
+    <string name="save_theme">Save current theme</string>
+    <string name="no_saved">No saved themes yet</string>
+    <string name="delete">Delete</string>
+    <string name="saved_ok">Theme saved</string>
+
+    <!-- Colors tab -->
+    <string name="dark_mode">Dark interface</string>
+    <string name="color_primary">Accent color</string>
+    <string name="color_secondary">Secondary color</string>
+    <string name="color_bg_start">Background (start)</string>
+    <string name="color_bg_end">Background (end)</string>
+    <string name="color_text">Text color</string>
+    <string name="color_surface">Cards / dock color</string>
+    <string name="import_system">Import Material You colors</string>
+    <string name="import_system_na">Material You needs Android 12 or later</string>
+    <string name="pick_color">Pick a color</string>
+    <string name="hue">Hue</string>
+    <string name="saturation">Saturation</string>
+    <string name="brightness">Brightness</string>
+    <string name="hex">Hex</string>
+
+    <!-- Icons tab -->
+    <string name="icon_shape">Icon shape</string>
+    <string name="icon_size">Icon size</string>
+    <string name="icon_tint">Icon tint</string>
+    <string name="icon_plate">Icon background plate</string>
+    <string name="show_labels">Show app names</string>
+    <string name="label_size">Name size</string>
+    <string name="shape_circle">Circle</string>
+    <string name="shape_squircle">Squircle</string>
+    <string name="shape_rounded">Rounded</string>
+    <string name="shape_square">Square</string>
+    <string name="shape_teardrop">Teardrop</string>
+    <string name="shape_hexagon">Hexagon</string>
+    <string name="tint_none">Original</string>
+    <string name="tint_accent">Accent</string>
+    <string name="tint_mono">Monochrome</string>
+
+    <!-- Layout tab -->
+    <string name="columns">Columns</string>
+    <string name="rows">Rows</string>
+    <string name="drawer_columns">Drawer columns</string>
+    <string name="dock_style">Dock style</string>
+    <string name="dock_apps">Dock apps</string>
+    <string name="show_search">Search bar</string>
+    <string name="clock_style">Clock style</string>
+    <string name="corner">Corner roundness</string>
+    <string name="dock_glass">Glass</string>
+    <string name="dock_solid">Solid</string>
+    <string name="dock_floating">Floating</string>
+    <string name="dock_none">None</string>
+    <string name="clock_big">Big</string>
+    <string name="clock_minimal">Minimal</string>
+    <string name="clock_hidden">Hidden</string>
+
+    <!-- Wallpaper tab -->
+    <string name="wallpaper_style">Wallpaper style</string>
+    <string name="wp_gradient">Gradient</string>
+    <string name="wp_radial">Radial</string>
+    <string name="wp_mesh">Mesh</string>
+    <string name="wp_solid">Solid</string>
+    <string name="apply_wallpaper">Apply to home &amp; lock screen</string>
+    <string name="wallpaper_applied">Wallpaper applied</string>
+    <string name="wallpaper_failed">Could not set wallpaper</string>
+    <string name="set_default">Set as default launcher</string>
+
+    <!-- Text tab -->
+    <string name="font">Font</string>
+    <string name="font_scale">Text scale</string>
+    <string name="font_default">Default</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_mono">Mono</string>
+    <string name="font_cursive">Cursive</string>
+
+    <!-- Effects -->
+    <string name="glass">Glass transparency</string>
+    <string name="shadow">Shadow depth</string>
+    <string name="anim_speed">Animation speed</string>
+    <string name="border">Glass border</string>
+
+    <!-- Backup -->
+    <string name="export_theme">Share theme (JSON)</string>
+    <string name="import_clipboard">Import theme from clipboard</string>
+    <string name="imported">Theme imported</string>
+    <string name="invalid_theme">Clipboard does not contain a valid theme</string>
+</resources>

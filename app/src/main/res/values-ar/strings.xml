@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">فيكتور للثيمات</string>
+
+    <string name="tab_themes">الثيمات</string>
+    <string name="tab_colors">الألوان</string>
+    <string name="tab_icons">الأيقونات</string>
+    <string name="tab_layout">التخطيط</string>
+    <string name="tab_wallpaper">الخلفية</string>
+    <string name="tab_text">الخطوط</string>
+    <string name="tab_effects">التأثيرات</string>
+    <string name="tab_backup">النسخ</string>
+
+    <string name="search_apps">ابحث عن تطبيق…</string>
+    <string name="drawer_hint">اسحب للأعلى لكل التطبيقات · اضغط مطولا للتخصيص</string>
+    <string name="customize">تخصيص</string>
+    <string name="close">إغلاق</string>
+    <string name="cancel">إلغاء</string>
+    <string name="ok">موافق</string>
+    <string name="reset">استعادة الافتراضي</string>
+    <string name="name">اسم الثيم</string>
+
+    <string name="presets">ثيمات جاهزة</string>
+    <string name="my_themes">ثيماتي</string>
+    <string name="save_theme">حفظ الثيم الحالي</string>
+    <string name="no_saved">لا توجد ثيمات محفوظة بعد</string>
+    <string name="delete">حذف</string>
+    <string name="saved_ok">تم حفظ الثيم</string>
+
+    <string name="dark_mode">واجهة داكنة</string>
+    <string name="color_primary">اللون الرئيسي</string>
+    <string name="color_secondary">اللون الثانوي</string>
+    <string name="color_bg_start">الخلفية (البداية)</string>
+    <string name="color_bg_end">الخلفية (النهاية)</string>
+    <string name="color_text">لون النص</string>
+    <string name="color_surface">لون البطاقات والشريط السفلي</string>
+    <string name="import_system">استيراد ألوان Material You</string>
+    <string name="import_system_na">ميزة Material You تحتاج أندرويد 12 أو أحدث</string>
+    <string name="pick_color">اختر لونا</string>
+    <string name="hue">الصبغة</string>
+    <string name="saturation">التشبع</string>
+    <string name="brightness">السطوع</string>
+    <string name="hex">الرمز</string>
+
+    <string name="icon_shape">شكل الأيقونة</string>
+    <string name="icon_size">حجم الأيقونة</string>
+    <string name="icon_tint">تلوين الأيقونات</string>
+    <string name="icon_plate">خلفية خلف الأيقونة</string>
+    <string name="show_labels">إظهار أسماء التطبيقات</string>
+    <string name="label_size">حجم الاسم</string>
+    <string name="shape_circle">دائرة</string>
+    <string name="shape_squircle">سكويركل</string>
+    <string name="shape_rounded">مستدير</string>
+    <string name="shape_square">مربع</string>
+    <string name="shape_teardrop">قطرة</string>
+    <string name="shape_hexagon">سداسي</string>
+    <string name="tint_none">الأصلي</string>
+    <string name="tint_accent">لون الثيم</string>
+    <string name="tint_mono">أحادي اللون</string>
+
+    <string name="columns">الأعمدة</string>
+    <string name="rows">الصفوف</string>
+    <string name="drawer_columns">أعمدة قائمة التطبيقات</string>
+    <string name="dock_style">نمط الشريط السفلي</string>
+    <string name="dock_apps">تطبيقات الشريط السفلي</string>
+    <string name="show_search">شريط البحث</string>
+    <string name="clock_style">نمط الساعة</string>
+    <string name="corner">استدارة الزوايا</string>
+    <string name="dock_glass">زجاجي</string>
+    <string name="dock_solid">صلب</string>
+    <string name="dock_floating">عائم</string>
+    <string name="dock_none">بدون</string>
+    <string name="clock_big">كبيرة</string>
+    <string name="clock_minimal">بسيطة</string>
+    <string name="clock_hidden">مخفية</string>
+
+    <string name="wallpaper_style">نمط الخلفية</string>
+    <string name="wp_gradient">تدرج</string>
+    <string name="wp_radial">دائري</string>
+    <string name="wp_mesh">شبكي</string>
+    <string name="wp_solid">لون ثابت</string>
+    <string name="apply_wallpaper">تطبيق على الشاشة الرئيسية والقفل</string>
+    <string name="wallpaper_applied">تم تطبيق الخلفية</string>
+    <string name="wallpaper_failed">تعذر تعيين الخلفية</string>
+    <string name="set_default">تعيين كشاشة رئيسية افتراضية</string>
+
+    <string name="font">الخط</string>
+    <string name="font_scale">حجم النص</string>
+    <string name="font_default">افتراضي</string>
+    <string name="font_serif">سيريف</string>
+    <string name="font_mono">أحادي المسافة</string>
+    <string name="font_cursive">مائل</string>
+
+    <string name="glass">شفافية الزجاج</string>
+    <string name="shadow">عمق الظل</string>
+    <string name="anim_speed">سرعة الحركة</string>
+    <string name="border">حدود زجاجية</string>
+
+    <string name="export_theme">مشاركة الثيم (JSON)</string>
+    <string name="import_clipboard">استيراد ثيم من الحافظة</string>
+    <string name="imported">تم استيراد الثيم</string>
+    <string name="invalid_theme">الحافظة لا تحتوي على ثيم صالح</string>
+</resources>
