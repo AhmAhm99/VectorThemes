@@ -1,0 +1,23 @@
+name: Setup project files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create all project files
+        run: python3 setup.py
+      - name: Commit files
+        run: |
+          rm setup.py
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add Victor Themes project files"
+          git push
