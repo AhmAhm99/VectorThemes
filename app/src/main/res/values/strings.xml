@@ -126,4 +126,11 @@
     <string name="sys_missing">Not granted</string>
     <string name="shape_cut">Cut corners</string>
     <string name="shape_leaf">Leaf</string>
+    <string name="sys_manual_title">Quick settings pages (no permission needed)</string>
+    <string name="sys_want">This theme wants: %1$s, font size %2$d%%</string>
+    <string name="sys_dark">dark mode</string>
+    <string name="sys_light">light mode</string>
+    <string name="sys_open_display">Open display settings (dark mode, font size)</string>
+    <string name="sys_open_dev">Open developer options (animation speed)</string>
+    <string name="sys_open_wp">Open wallpaper picker</string>
 </resources>

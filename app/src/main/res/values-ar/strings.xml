@@ -116,4 +116,11 @@
     <string name="sys_missing">غير ممنوحة</string>
     <string name="shape_cut">زوايا مقطوعة</string>
     <string name="shape_leaf">ورقة</string>
+    <string name="sys_manual_title">صفحات الإعدادات السريعة (بدون صلاحيات)</string>
+    <string name="sys_want">هذا الثيم يريد: %1$s، حجم الخط %2$d%%</string>
+    <string name="sys_dark">الوضع الداكن</string>
+    <string name="sys_light">الوضع الفاتح</string>
+    <string name="sys_open_display">فتح إعدادات الشاشة (الوضع الداكن، حجم الخط)</string>
+    <string name="sys_open_dev">فتح خيارات المطور (سرعة الحركات)</string>
+    <string name="sys_open_wp">فتح اختيار الخلفية</string>
 </resources>

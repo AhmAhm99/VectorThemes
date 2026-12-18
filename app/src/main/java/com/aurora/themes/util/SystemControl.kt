@@ -36,6 +36,13 @@ object SystemControl {
         }
     }
 
+    /** يفتح صفحة من إعدادات الهاتف (لا تحتاج أي صلاحية). */
+    fun openSettings(ctx: Context, action: String) {
+        runCatching {
+            ctx.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
     fun copy(ctx: Context, text: String) {
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("cmd", text))

@@ -12,6 +12,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -93,6 +96,25 @@ fun DrawScope.drawWallpaper(c: ThemeConfig) {
             blob(c.primary.c(), w * 0.15f, h * 0.18f, maxOf(w, h) * 0.55f)
             blob(c.secondary.c(), w * 0.9f, h * 0.45f, maxOf(w, h) * 0.5f)
             blob(c.primary.c(), w * 0.35f, h * 0.95f, maxOf(w, h) * 0.5f)
+        }
+    }
+    // وهج ناري/ذهبي من الأسفل عند وجود شعار
+    if (c.emblem.isNotBlank()) {
+        drawRect(
+            Brush.verticalGradient(
+                listOf(Color.Transparent, c.primary.c().copy(alpha = 0.35f)),
+                startY = h * 0.55f, endY = h
+            )
+        )
+        drawIntoCanvas { canvas ->
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = w * (if (c.emblem.length > 2) 0.5f else 0.72f)
+                textAlign = android.graphics.Paint.Align.CENTER
+                alpha = 95
+                color = c.secondary.c().toArgb()
+                isFakeBoldText = true
+            }
+            canvas.nativeCanvas.drawText(c.emblem, w / 2f, h * 0.5f, paint)
         }
     }
 }

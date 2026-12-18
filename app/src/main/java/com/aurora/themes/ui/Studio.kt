@@ -451,6 +451,26 @@ private fun SystemTab(vm: ThemeViewModel) {
         modifier = Modifier.fillMaxWidth()
     ) { Text(stringResource(R.string.sys_recheck)) }
 
+    SectionTitle(stringResource(R.string.sys_manual_title))
+    val wantMode = stringResource(if (vm.config.darkMode) R.string.sys_dark else R.string.sys_light)
+    val wantFmt = stringResource(R.string.sys_want)
+    Text(
+        String.format(wantFmt, wantMode, (vm.config.fontScale * 100).toInt()),
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    OutlinedButton(
+        onClick = { SystemControl.openSettings(ctx, android.provider.Settings.ACTION_DISPLAY_SETTINGS) },
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(stringResource(R.string.sys_open_display)) }
+    OutlinedButton(
+        onClick = { SystemControl.openSettings(ctx, android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) },
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(stringResource(R.string.sys_open_dev)) }
+    OutlinedButton(
+        onClick = { SystemControl.openSettings(ctx, android.content.Intent.ACTION_SET_WALLPAPER) },
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(stringResource(R.string.sys_open_wp)) }
+
     Button(
         onClick = {
             scope.launch {

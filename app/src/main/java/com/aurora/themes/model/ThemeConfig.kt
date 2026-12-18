@@ -84,6 +84,7 @@ data class ThemeConfig(
 
     // الخلفية
     val wallpaper: WallpaperStyle = WallpaperStyle.MESH,
+    val emblem: String = "",
 
     // الخط
     val font: FontChoice = FontChoice.DEFAULT,
@@ -119,6 +120,7 @@ data class ThemeConfig(
         put("clockStyle", clockStyle.name)
         put("cornerPercent", cornerPercent)
         put("wallpaper", wallpaper.name)
+        put("emblem", emblem)
         put("font", font.name)
         put("fontScale", fontScale.toDouble())
         put("glassAlpha", glassAlpha.toDouble())
@@ -159,6 +161,7 @@ data class ThemeConfig(
                 clockStyle = j.enumOr("clockStyle", d.clockStyle),
                 cornerPercent = j.optInt("cornerPercent", d.cornerPercent).coerceIn(0, 50),
                 wallpaper = j.enumOr("wallpaper", d.wallpaper),
+                emblem = j.optString("emblem", d.emblem),
                 font = j.enumOr("font", d.font),
                 fontScale = j.optDouble("fontScale", d.fontScale.toDouble()).toFloat().coerceIn(0.8f, 1.4f),
                 glassAlpha = j.optDouble("glassAlpha", d.glassAlpha.toDouble()).toFloat().coerceIn(0f, 1f),
